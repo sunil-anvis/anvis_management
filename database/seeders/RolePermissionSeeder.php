@@ -89,25 +89,19 @@ class RolePermissionSeeder extends Seeder
             'view-ro-form',
             'create-ro-form',
             'edit-ro-form',
-
-            // Accounts
-            'view-accounts',
-            'manage-accounts',
+            'delete-ro-form',
 
             // Domains
             'view-domain',
             'create-domain',
             'edit-domain',
+            'delete-domain',
 
             // Payments
             'view-payment',
             'create-payment',
             'edit-payment',
-
-            // Purchase Invoices
-            'view-purchase-invoice',
-            'create-purchase-invoice',
-            'edit-purchase-invoice',
+            'delete-payment',
         ];
         $employee = Role::where('name', 'employee')->first();
         if ($employee) {

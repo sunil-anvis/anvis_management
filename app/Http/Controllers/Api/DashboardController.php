@@ -88,8 +88,24 @@ class DashboardController extends Controller
         if ($canViewUser) {
             $userQuery = User::query();
 
-            if ($departmentId !== null) {
-                $userQuery->where('department_id', $departmentId);
+            if ($isAdmin) {
+                if ($departmentId !== null) {
+                    $userQuery->where('department_id', $departmentId);
+                }
+                if ($branchId !== null) {
+                    $userQuery->where('branch_id', $branchId);
+                }
+            } else {
+                if ($departmentId !== null && $branchId !== null) {
+                    $userQuery->where('department_id', $departmentId)
+                              ->where('branch_id', $branchId);
+                } elseif ($departmentId !== null) {
+                    $userQuery->where('department_id', $departmentId);
+                } elseif ($branchId !== null) {
+                    $userQuery->where('branch_id', $branchId);
+                } else {
+                    $userQuery->where('id', $user->id);
+                }
             }
 
             $totalUsers = (clone $userQuery)->count();
@@ -114,7 +130,7 @@ class DashboardController extends Controller
         // ---------------------------------------------------------
         // 2. RO Management Statistics (Permission: view-ro-form)
         // ---------------------------------------------------------
-        if ($canViewRo) {
+        if ($canViewRo && ($isAdmin || $isAccounts || $departmentId !== null)) {
             $roQuery = RoForm::query();
 
             if ($departmentId !== null) {
@@ -203,14 +219,23 @@ class DashboardController extends Controller
         if ($canViewDomain) {
             $domainQuery = Domain::query();
 
-            if ($departmentId !== null) {
-                $domainQuery->whereHas('salesPerson', function ($sq) use ($departmentId) {
-                    $sq->where('department_id', $departmentId);
-                });
-            }
-
-            if ($request->filled('branch_id')) {
-                $domainQuery->where('branch_id', $request->branch_id);
+            if ($isAdmin || $isAccounts) {
+                if ($departmentId !== null) {
+                    $domainQuery->whereHas('salesPerson', function ($sq) use ($departmentId) {
+                        $sq->where('department_id', $departmentId);
+                    });
+                }
+                if ($branchId !== null) {
+                    $domainQuery->where('branch_id', $branchId);
+                }
+            } elseif (in_array($roleName, ['manager', 'lead'])) {
+                if ($branchId !== null) {
+                    $domainQuery->where('branch_id', $branchId);
+                } else {
+                    $domainQuery->where('sales_person_id', $user->id);
+                }
+            } else {
+                $domainQuery->where('sales_person_id', $user->id);
             }
 
             if ($fromDate) {
@@ -250,13 +275,24 @@ class DashboardController extends Controller
         // ---------------------------------------------------------
         // 4. Purchase Invoices (Permission: view-purchase-invoice)
         // ---------------------------------------------------------
-        if ($canViewPurchaseInvoice) {
+        $isMumbaiBranch = strtolower($branchName ?? '') === 'mumbai';
+
+        if ($canViewPurchaseInvoice && ($isAdmin || $isAccounts || $isMumbaiBranch)) {
             $invoiceQuery = PurchaseInvoice::query();
 
-            if ($departmentId !== null && !$isAccounts) {
-                $invoiceQuery->whereHas('user', function ($uq) use ($departmentId) {
-                    $uq->where('department_id', $departmentId);
-                });
+            if ($isAdmin) {
+                if ($departmentId !== null) {
+                    $invoiceQuery->whereHas('user', function ($uq) use ($departmentId) {
+                        $uq->where('department_id', $departmentId);
+                    });
+                }
+                if ($branchId !== null) {
+                    $invoiceQuery->whereHas('user', function ($uq) use ($branchId) {
+                        $uq->where('branch_id', $branchId);
+                    });
+                }
+            } elseif (!$isAccounts) {
+                $invoiceQuery->where('user_id', $user->id);
             }
 
             if ($fromDate) {
