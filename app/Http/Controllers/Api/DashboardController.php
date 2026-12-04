@@ -11,6 +11,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\RoForm;
 use App\Models\User;
 use App\Models\Vendor;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -247,7 +248,11 @@ class DashboardController extends Controller
 
             $totalDomains = (clone $domainQuery)->count();
             $activeDomains = (clone $domainQuery)->where('system_status', 'Active')->count();
-            $expiringSoonDomains = (clone $domainQuery)->where('system_status', 'Expiring soon')->count();
+            $now = Carbon::now();
+            $expiringSoonDomains = (clone $domainQuery)
+                ->whereYear('expiry_date', $now->year)
+                ->whereMonth('expiry_date', $now->month)
+                ->count();
             $pendingRenewalDomains = (clone $domainQuery)->where('system_status', 'Pending Renewal')->count();
             $renewalInProgressDomains = (clone $domainQuery)->where('system_status', 'Renewal in Progress')->count();
             $expiredDomains = (clone $domainQuery)->where('system_status', 'Expired')->count();
